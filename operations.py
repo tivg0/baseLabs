@@ -1,6 +1,7 @@
 import re
 import io
 import numpy as np
+from scipy.optimize import brentq
 from scipy.odr import RealData, Model, ODR
 import matplotlib.pyplot as plt
 
@@ -247,3 +248,72 @@ def filtrar_por_delta(array1, array2, delta):
     
     # Retorna apenas os elementos do array1 que cumprem a condição
     return arr1[mask]
+
+
+
+def find_roots_brentq(func, x_min, x_max, n_grid=1000, args=(), tol=1e-12, maxiter=100):
+    """
+    Find roots of `func(x, *args)` on [x_min, x_max] using sign-bracketed brentq.
+
+    Parameters
+    ----------
+    func : callable
+        Scalar function f(x, *args) -> float.
+    x_min, x_max : float
+        Lower and upper bounds of the search interval.
+    n_grid : int, optional
+        Number of grid points used to bracket sign changes (default: 1000).
+    args : tuple, optional
+        Extra arguments passed to `func`.
+    tol : float, optional
+        Convergence tolerance passed to `brentq` (default: 1e-12).
+    maxiter : int, optional
+        Maximum iterations per bracket in `brentq` (default: 100).
+
+    Returns
+    -------
+    np.ndarray
+        Sorted 1D array of unique roots found within [x_min, x_max].
+    """
+    grid = np.linspace(x_min, x_max, n_grid)
+    vals = np.array([func(x, *args) for x in grid], dtype=float)
+
+    roots = []
+
+    # Check if any grid points themselves hit (near) zero
+    exact_idx = np.where(vals == 0.0)[0]
+    for idx in exact_idx:
+        roots.append(float(grid[idx]))
+
+    # Scan adjacent intervals [grid[i], grid[i+1]] for sign changes
+    for i in range(len(grid) - 1):
+        f_a, f_b = vals[i], vals[i + 1]
+
+        # Skip intervals with NaNs/infs or where a grid endpoint is already exact zero
+        if not (np.isfinite(f_a) and np.isfinite(f_b)):
+            continue
+        if f_a == 0.0 or f_b == 0.0:
+            continue
+
+        if f_a * f_b < 0.0:
+            root = brentq(
+                func,
+                grid[i],
+                grid[i + 1],
+                args=args,
+                xtol=tol,
+                maxiter=maxiter)
+            roots.append(float(root))
+
+    if not roots:
+        return np.array([], dtype=float)
+
+    roots = np.sort(np.array(roots, dtype=float))
+
+    # Deduplicate roots that lie within `tol` of each other
+    unique_roots = [roots[0]]
+    for r in roots[1:]:
+        if abs(r - unique_roots[-1]) > max(tol * 10, 1e-9):
+            unique_roots.append(r)
+
+    return np.array(unique_roots, dtype=float)
