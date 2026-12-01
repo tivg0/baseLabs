@@ -2,6 +2,7 @@ import re
 import io
 import numpy as np
 from scipy.optimize import brentq
+from scipy import signal as s
 from scipy.odr import RealData, Model, ODR
 import matplotlib.pyplot as plt
 
@@ -317,3 +318,43 @@ def find_roots_brentq(func, x_min, x_max, n_grid=1000, args=(), tol=1e-12, maxit
             unique_roots.append(r)
 
     return np.array(unique_roots, dtype=float)
+
+def largura_banda_picos(t, y, indices_picos, baseline=None, individual=False):
+    """
+    Calcula a FWHM média (em unidades de `t`) de vários picos num sinal.
+
+    Parâmetros
+    ----------
+    t : array-like
+        Vetor de tempo (assumido uniformemente espaçado).
+    y : array-like
+        Vetor de amplitude do sinal.
+    indices_picos : array-like de int
+        Índices em `y` correspondentes ao máximo de cada pico.
+    baseline : float, opcional
+        Nível de base do sinal. Se None, usa a mediana de `y`.
+
+    Retorna
+    -------
+    fwhm_media : float
+        Largura a meia altura média (na mesma unidade de `t`).
+    fwhms : np.ndarray
+        Largura a meia altura individual de cada pico.
+    """
+    t = np.asarray(t, dtype=float)
+    y = np.asarray(y, dtype=float)
+    indices_picos = np.asarray(indices_picos, dtype=int)
+
+    if baseline is None:
+        baseline = np.median(y)
+
+    y_corr = y - baseline
+    dt = np.mean(np.diff(t))
+
+    # rel_height=0.5 mede a largura a metade da altura (FWHM)
+    larguras_amostras, _, _, _ = s.peak_widths(y_corr, indices_picos, rel_height=0.5)
+    fwhms = larguras_amostras * dt
+    if individual is True:
+        return float(np.mean(fwhms)), fwhms
+    else:
+        return float(np.mean(fwhms))

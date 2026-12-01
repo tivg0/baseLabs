@@ -50,7 +50,7 @@ def plotQuadReg(dataset):
 
 
 def plotFinal(dataset, xres=[], yres=[], xscale='linear', yscale='linear', s=5):
-    plt.figure(figsize=(12,8))
+    plt.figure(figsize=(10,6))
     adjust = dataset.adjust
     x1, y1 = dataset.x, dataset.y
     xerr1, yerr1 = dataset.ux, dataset.uy
@@ -80,7 +80,7 @@ def plotFinal(dataset, xres=[], yres=[], xscale='linear', yscale='linear', s=5):
 
 
 def plotFinalwResidues(dataset, xres=[], yres=[], adjust1=None, stdy=0, xscale='linear', yscale='linear', s=5, tol=1):
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 10), gridspec_kw={'height_ratios': [3, 1]}, sharex=True)
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 6), gridspec_kw={'height_ratios': [3, 1]}, sharex=True)
     adjust = dataset.adjust
     if adjust1 is None:
         adjust1 = adjust
@@ -463,7 +463,7 @@ def plot(dataset, label="Dados", color="black", hlines=None, vlines=None, meanAn
          linewidth=None, lw=None, linestyle=None, ls=None,
          s=None, point_size=None, markersize=None, errorbars=True,
          kind=None, mode=None, fmt=None, **kwargs):
-    plt.figure(figsize=(12, 8))
+    plt.figure(figsize=(10, 6))
 
     as_line = False
     if line or linha or lines or linhas:
