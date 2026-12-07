@@ -3,8 +3,12 @@ import io
 import numpy as np
 from scipy.optimize import brentq
 from scipy import signal as s
-from scipy.odr import RealData, Model, ODR
 import matplotlib.pyplot as plt
+
+try:
+    from .dataset import _run_odr
+except ImportError:
+    from dataset import _run_odr
 
 def derivativePolinomialCoefs(coefs):
     N = len(coefs)
@@ -38,11 +42,7 @@ def getAdjust(func_or_dataset, x=None, y=None, ux=None, uy=None, beta0=None):
     func = func_or_dataset
     if beta0 is None:
         beta0 = [1, 1]
-    mod = Model(func)
-    data1 = RealData(x, y, ux, uy)
-    odr = ODR(data1, mod, beta0)
-    output = odr.run()
-    return output
+    return _run_odr(func, x, y, ux, uy, beta0)
 
 def getPolynomialLabel(beta, x, y):
     x_clean = re.sub(r'\s+\([^\)]+\)$', '', x).strip()

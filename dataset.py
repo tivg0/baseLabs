@@ -6,6 +6,19 @@ try:
 except ImportError:
     from functions import lin, quadratic
 
+def _run_odr(func, x, y, ux, uy, beta0):
+    """Run ODR and fall back to cov_beta standard errors when sd_beta is zero."""
+    mod = Model(func)
+    data1 = RealData(x, y, ux, uy)
+    output = ODR(data1, mod, beta0).run()
+    cov_std = np.sqrt(np.maximum(np.diag(output.cov_beta), 0.0))
+    if np.isclose(output.res_var, 0.0, atol=1e-15):
+        output.sd_beta = cov_std
+    else:
+        output.sd_beta = np.where(output.sd_beta == 0, cov_std, output.sd_beta)
+    return output
+
+
 class DataSet:
     """
     Classe que representa um conjunto de dados experimentais, com incertezas,
@@ -47,10 +60,7 @@ class DataSet:
                     beta0 = list(np.polyfit(self.x, self.y, 1))
                 except Exception:
                     beta0 = [1, 1]
-        mod = Model(self.fit_type)
-        data1 = RealData(self.x, self.y, self.ux, self.uy)
-        odr = ODR(data1, mod, beta0)
-        return odr.run()
+        return _run_odr(self.fit_type, self.x, self.y, self.ux, self.uy, beta0)
 
     def __repr__(self):
         return f"<DataSet '{self.titulo}': len={len(self.x)}, fit={self.fit_type.__name__}>"

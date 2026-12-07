@@ -561,10 +561,24 @@ def plot(dataset, label="Dados", color="black", hlines=None, vlines=None, meanAn
             plt.axhline(i[0], color=c, label=lbl)
 
     if vlines is not None:
+        labels_vistos = set()
+
         for i in vlines:
-            c = i[2] if len(i) > 2 else "red"
+            x = i[0]
             lbl = i[1] if len(i) > 1 else None
-            plt.axvline(i[0], color=c, label=lbl)
+            c = i[2] if len(i) > 2 else "red"
+            agrupar = bool(i[3]) if len(i) > 3 else False
+
+            if agrupar:
+                if lbl in labels_vistos:
+                    lbl_efetivo = None
+                else:
+                    lbl_efetivo = lbl
+                    labels_vistos.add(lbl)
+            else:
+                lbl_efetivo = lbl
+
+            plt.axvline(x, color=c, label=lbl_efetivo, ls="--")
 
     if meanAndStd:
         plt.axhline(np.mean(dataset.y), color="red", label=f"Média {np.mean(dataset.y):.2e}")
