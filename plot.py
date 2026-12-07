@@ -251,7 +251,43 @@ def plotColumnFullLinReg(datasets, tol=1):
     return adjusts
 
 
-def plotMultipleReg(datasets, colors, legends="Pontos Experimentais", regressions=False, tol=1, xscale='linear', yscale='linear', errorbars=True, residuals=True, residuos=None, s=None, markersize=None, point_size=None, line=False, lines=False, linha=False, linhas=False, linewidth=None, lw=None, showmax=False, show_max=False, mostramax=False, mostra_max=False):
+def _draw_vlines(ax1, ax2, vlines, vlines_label, default_color="gray", linestyle="--"):
+    """Draw a set of vertical reference lines on ax1 (and ax2 if present)."""
+    if vlines is None:
+        return
+    vlines_iter = [vlines] if np.isscalar(vlines) else vlines
+    is_label_list = isinstance(vlines_label, (list, tuple, np.ndarray))
+    shared_label_used = False
+    for idx, item in enumerate(vlines_iter):
+        if isinstance(item, (tuple, list, np.ndarray)):
+            xv = item[0]
+            lbl = item[1] if len(item) > 1 else None
+            vc = item[2] if len(item) > 2 else default_color
+        else:
+            xv = item
+            lbl = None
+            vc = default_color
+
+        if xv is None or np.isnan(xv):
+            continue
+
+        if lbl is None:
+            if is_label_list:
+                lbl = vlines_label[idx] if idx < len(vlines_label) else None
+            elif isinstance(vlines_label, str) and vlines_label and not shared_label_used:
+                lbl = vlines_label
+                shared_label_used = True
+
+        ax1.axvline(xv, color=vc, linestyle=linestyle, linewidth=1.2, alpha=0.8, label=lbl)
+        if ax2 is not None:
+            ax2.axvline(xv, color=vc, linestyle=linestyle, linewidth=1.2, alpha=0.8)
+
+
+def plotMultipleReg(datasets, colors, legends="Pontos Experimentais", regressions=False, tol=1, xscale='linear', yscale='linear', errorbars=True, residuals=True, residuos=None, s=None, markersize=None, point_size=None, line=False, lines=False, linha=False, linhas=False, linewidth=None, lw=None, showmax=False, show_max=False, mostramax=False, mostra_max=False, vlines=None, vlines_label="Linhas verticais", vlines_legend=None, vlines_color="gray", vlines2=None, vlines2_label="Linhas verticais 2", vlines2_legend=None, vlines2_color="green"):
+    if vlines_legend is not None:
+        vlines_label = vlines_legend
+    if vlines2_legend is not None:
+        vlines2_label = vlines2_legend
     if residuos is not None:
         residuals = residuos
     if point_size is not None:
@@ -326,6 +362,9 @@ def plotMultipleReg(datasets, colors, legends="Pontos Experimentais", regression
                 label_sig = f"Intervalo de {tol}σ ({legends[i]})" if len(datasets) > 1 else f"Intervalo de {tol}σ"
                 ax2.axhline(stdy, c=color, label=label_sig, alpha=0.5)
                 ax2.axhline(-stdy, c=color, alpha=0.5)
+
+    _draw_vlines(ax1, ax2, vlines, vlines_label, default_color=vlines_color, linestyle="--")
+    _draw_vlines(ax1, ax2, vlines2, vlines2_label, default_color=vlines2_color, linestyle="-.")
 
     ax1.set_title(rf"${title}$")
     ax1.set_ylabel(rf"${ylabel}$")
